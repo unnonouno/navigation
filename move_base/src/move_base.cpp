@@ -282,10 +282,12 @@ namespace move_base {
   }
 
   void MoveBase::clearCostmapWindows(double size_x, double size_y){
-    geometry_msgs::PoseStamped global_pose;
-
     //clear the planner's costmap
-    getRobotPose(global_pose, planner_costmap_ros_);
+    geometry_msgs::PoseStamped global_pose;
+    if(!getRobotPose(global_pose, planner_costmap_ros_)){
+      ROS_WARN("Skipping global costmap clearing window because robot pose is unavailable");
+      return;
+    }
 
     std::vector<geometry_msgs::Point> clear_poly;
     double x = global_pose.pose.position.x;
@@ -311,7 +313,10 @@ namespace move_base {
     planner_costmap_ros_->getCostmap()->setConvexPolygonCost(clear_poly, costmap_2d::FREE_SPACE);
 
     //clear the controller's costmap
-    getRobotPose(global_pose, controller_costmap_ros_);
+    if(!getRobotPose(global_pose, controller_costmap_ros_)){
+      ROS_WARN("Skipping local costmap clearing window because robot pose is unavailable");
+      return;
+    }
 
     clear_poly.clear();
     x = global_pose.pose.position.x;
@@ -806,7 +811,10 @@ namespace move_base {
 
     //update feedback to correspond to our curent position
     geometry_msgs::PoseStamped global_pose;
-    getRobotPose(global_pose, planner_costmap_ros_);
+    if(!getRobotPose(global_pose, planner_costmap_ros_)){
+      ROS_ERROR("Could not get robot pose for move_base feedback/control cycle");
+      return false;
+    }
     const geometry_msgs::PoseStamped& current_position = global_pose;
 
     //push the feedback out
